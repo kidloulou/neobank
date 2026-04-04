@@ -1,0 +1,119 @@
+version: '3.9'
+
+services:
+
+  # ─────────────────────────────────────────────
+  # PHP-FPM : moteur Symfony
+  # ─────────────────────────────────────────────
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      args:
+        APP_ENV: ${APP_ENV:-dev}
+    container_name: neobank_php
+    restart: unless-stopped
+    volumes:
+      # Montage du code source (rechargement à chaud en dev)
+      - .:/var/www/html
+      # Persiste le cache Composer entre les builds
+      - composer_cache:/root/.composer
+    environment:
+      APP_ENV:    ${APP_ENV:-dev}
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET_KEY:  ${JWT_SECRET_KEY:-/var/www/html/config/jwt/private.pem}
+      JWT_PUBLIC_KEY:  ${JWT_PUBLIC_KEY:-/var/www/html/config/jwt/public.pem}
+      JWT_PASSPHRASE:  ${JWT_PASSPHRASE}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - neobank_network
+
+  # ─────────────────────────────────────────────
+  # Nginx : reverse proxy / serveur web
+  # ─────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: neobank_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      # Configuration Nginx personnalisée
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Accès au dossier public/ de Symfony pour les assets statiques
+      - .:/var/www/html:ro
+    depends_on:
+      - php
+    networks:
+      - neobank_network
+
+  # ─────────────────────────────────────────────
+  # MySQL 8.0 : base de données
+  # ─────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: neobank_mysql
+    restart: unless-stopped
+    ports:
+      # Accès depuis l'hôte (ex: TablePlus, DBeaver) sur le port 3307
+      # pour ne pas entrer en conflit avec un MySQL local sur 3306
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE:      neobank_system
+      MYSQL_USER:          neobank_user
+      MYSQL_PASSWORD:      ${MYSQL_PASSWORD:-neobank_password}
+    volumes:
+      # Persistance des données entre les redémarrages
+      - mysql_data:/var/lib/mysql
+      # Script SQL exécuté au premier démarrage (création BDD + droits)
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # Le dump complet (init.sql) est importé automatiquement au 1er démarrage
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "neobank_user", "-p${MYSQL_PASSWORD:-neobank_password}"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+      start_period: 30s
+    networks:
+      - neobank_network
+
+  # ─────────────────────────────────────────────
+  # phpMyAdmin : interface web MySQL
+  # ─────────────────────────────────────────────
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: neobank_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST:     mysql
+      PMA_PORT:     3306
+      PMA_USER:     neobank_user
+      PMA_PASSWORD: ${MYSQL_PASSWORD:-neobank_password}
+      UPLOAD_LIMIT: 50M
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - neobank_network
+
+# ─────────────────────────────────────────────
+# Volumes nommés
+# ─────────────────────────────────────────────
+volumes:
+  mysql_data:
+    driver: local
+  composer_cache:
+    driver: local
+
+# ─────────────────────────────────────────────
+# Réseau interne dédié
+# ─────────────────────────────────────────────
+networks:
+  neobank_network:
+    driver: bridge

@@ -1,0 +1,512 @@
+{
+  "info": {
+    "name": "NeoBank API",
+    "description": "API REST pour le système bancaire NeoBank\nSymfony 7 + API Platform 4 + JWT\n\n## Démarrage rapide\n1. Lancer `bash setup.sh`\n2. Lancer `make passwords`\n3. Exécuter la requête **Login** pour obtenir un token\n4. Le token est automatiquement stocké dans la variable `token`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": { "major": 1, "minor": 0, "patch": 0 }
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token",    "value": "",                      "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+
+    {
+      "name": "Auth",
+      "description": "Authentification JWT",
+      "item": [
+        {
+          "name": "Login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "    console.log('Token stocké :', json.token.substring(0, 30) + '...');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"fbullock\",\n  \"password\": \"Admin1234!\"\n}"
+            },
+            "description": "Login admin — le token JWT est automatiquement stocké dans la variable `token`.\n\n**Comptes de test après `make passwords` :**\n| Username | Rôle | Mot de passe |\n|---|---|---|\n| fbullock | admin | Admin1234! |\n| nrosaia | support | Support1234! |\n| mlabrhoumi | customer | Password1234! |"
+          }
+        },
+        {
+          "name": "Login (support)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nrosaia\",\n  \"password\": \"Support1234!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"mlabrhoumi\",\n  \"password\": \"Password1234!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login — identifiants invalides",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"fbullock\",\n  \"password\": \"mauvais_mdp\"\n}"
+            },
+            "description": "Doit retourner 401"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Clients",
+      "description": "Gestion des clients (table `customers`)",
+      "item": [
+        {
+          "name": "Liste des clients",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/customers", "host": ["{{base_url}}"], "path": ["api", "customers"] },
+            "description": "ROLE_ADMIN ou ROLE_SUPPORT requis"
+          }
+        },
+        {
+          "name": "Liste des clients — paginée",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/customers?page=1&itemsPerPage=5",
+              "host": ["{{base_url}}"], "path": ["api", "customers"],
+              "query": [
+                { "key": "page",         "value": "1" },
+                { "key": "itemsPerPage", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail d'un client",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/customers/1", "host": ["{{base_url}}"], "path": ["api", "customers", "1"] }
+          }
+        },
+        {
+          "name": "Créer un client",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/customers", "host": ["{{base_url}}"], "path": ["api", "customers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jean\",\n  \"lastName\": \"DUPONT\",\n  \"email\": \"jean.dupont@email.fr\",\n  \"phone\": \"0612345678\",\n  \"birthDate\": \"1990-05-15\"\n}"
+            },
+            "description": "ROLE_ADMIN requis"
+          }
+        },
+        {
+          "name": "Modifier un client (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/merge-patch+json" }],
+            "url": { "raw": "{{base_url}}/api/customers/1", "host": ["{{base_url}}"], "path": ["api", "customers", "1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0699887766\"\n}"
+            },
+            "description": "ROLE_ADMIN requis — seuls les champs fournis sont mis à jour"
+          }
+        },
+        {
+          "name": "Créer client — email dupliqué (erreur)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/customers", "host": ["{{base_url}}"], "path": ["api", "customers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"ERREUR\",\n  \"email\": \"mamoun.labrhoumi@email.fr\"\n}"
+            },
+            "description": "Doit retourner 422 (email déjà utilisé)"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Comptes",
+      "description": "Gestion des comptes bancaires (table `accounts`)",
+      "item": [
+        {
+          "name": "Liste des comptes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/accounts", "host": ["{{base_url}}"], "path": ["api", "accounts"] },
+            "description": "ROLE_SUPPORT minimum requis"
+          }
+        },
+        {
+          "name": "Détail d'un compte",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/accounts/1", "host": ["{{base_url}}"], "path": ["api", "accounts", "1"] }
+          }
+        },
+        {
+          "name": "Solde d'un compte",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/accounts/1/balance", "host": ["{{base_url}}"], "path": ["api", "accounts", "1", "balance"] },
+            "description": "ROLE_CUSTOMER : son compte uniquement\nROLE_SUPPORT/ADMIN : tous les comptes"
+          }
+        },
+        {
+          "name": "Transactions d'un compte",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/accounts/1/transactions?limit=20",
+              "host": ["{{base_url}}"], "path": ["api", "accounts", "1", "transactions"],
+              "query": [{ "key": "limit", "value": "20", "description": "Max 200" }]
+            },
+            "description": "Historique chronologique inversé (du plus récent au plus ancien)"
+          }
+        },
+        {
+          "name": "Créer un compte",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/accounts", "host": ["{{base_url}}"], "path": ["api", "accounts"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": \"/api/customers/1\",\n  \"accountType\": \"/api/account-types/1\",\n  \"accountNumber\": \"FR7630001007941234567890999\",\n  \"currency\": \"EUR\"\n}"
+            },
+            "description": "ROLE_ADMIN requis\n\nTypes de comptes :\n- /api/account-types/1 → Compte Courant\n- /api/account-types/2 → Compte Épargne\n- /api/account-types/3 → Compte Professionnel\n- /api/account-types/4 → Compte Jeune"
+          }
+        },
+        {
+          "name": "Accès refusé — compte d'un autre client",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/accounts/5/balance", "host": ["{{base_url}}"], "path": ["api", "accounts", "5", "balance"] },
+            "description": "Connecté en tant que mlabrhoumi (customer_id=1), le compte 5 appartient à mcoudol → doit retourner 403"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Transactions",
+      "description": "Historique des transactions (table `transactions`)",
+      "item": [
+        {
+          "name": "Liste des transactions",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/transactions", "host": ["{{base_url}}"], "path": ["api", "transactions"] },
+            "description": "ROLE_SUPPORT minimum requis"
+          }
+        },
+        {
+          "name": "Liste paginée et filtrée",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/transactions?page=1&itemsPerPage=10",
+              "host": ["{{base_url}}"], "path": ["api", "transactions"],
+              "query": [
+                { "key": "page",         "value": "1" },
+                { "key": "itemsPerPage", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail d'une transaction",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/transactions/1", "host": ["{{base_url}}"], "path": ["api", "transactions", "1"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Virements",
+      "description": "Opérations de virement (table `transfers`)\nLogique atomique : débit + crédit + audit + alerte fraude",
+      "item": [
+        {
+          "name": "Effectuer un virement (normal)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": 1,\n  \"destinationAccountId\": 2,\n  \"amount\": \"150.00\",\n  \"description\": \"Remboursement loyer\",\n  \"reference\": \"VIR-2024-001\"\n}"
+            },
+            "description": "Virement de 150 € du compte 1 vers le compte 2.\nRetourne le nouveau solde du compte source."
+          }
+        },
+        {
+          "name": "Virement > 5 000 € (alerte fraude)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": 5,\n  \"destinationAccountId\": 7,\n  \"amount\": \"8000.00\",\n  \"description\": \"Virement important\",\n  \"reference\": \"VIR-2024-BIG\"\n}"
+            },
+            "description": "Montant > 5 000 € → `fraudAlertCreated: true` dans la réponse\nUne alerte est automatiquement créée dans fraud_alerts"
+          }
+        },
+        {
+          "name": "Virement — solde insuffisant (erreur)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": 1,\n  \"destinationAccountId\": 2,\n  \"amount\": \"999999.00\"\n}"
+            },
+            "description": "Doit retourner 422 avec message d'erreur sur le solde"
+          }
+        },
+        {
+          "name": "Virement — même compte (erreur)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": 1,\n  \"destinationAccountId\": 1,\n  \"amount\": \"100.00\"\n}"
+            },
+            "description": "source = destination → doit retourner 422"
+          }
+        },
+        {
+          "name": "Virement — montant négatif (erreur)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": 1,\n  \"destinationAccountId\": 2,\n  \"amount\": \"-50.00\"\n}"
+            },
+            "description": "Montant ≤ 0 → doit retourner 422"
+          }
+        },
+        {
+          "name": "Liste des virements",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/transfers", "host": ["{{base_url}}"], "path": ["api", "transfers"] },
+            "description": "ROLE_SUPPORT minimum requis"
+          }
+        },
+        {
+          "name": "Détail d'un virement",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/transfers/1", "host": ["{{base_url}}"], "path": ["api", "transfers", "1"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Données de référence",
+      "description": "Tables de référence (lecture seule)",
+      "item": [
+        {
+          "name": "Types de comptes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/account-types", "host": ["{{base_url}}"], "path": ["api", "account-types"] }
+          }
+        },
+        {
+          "name": "Types de transactions",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/transaction-types", "host": ["{{base_url}}"], "path": ["api", "transaction-types"] }
+          }
+        },
+        {
+          "name": "Cartes bancaires",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/cards", "host": ["{{base_url}}"], "path": ["api", "cards"] },
+            "description": "ROLE_SUPPORT minimum requis"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Alertes fraude",
+      "description": "ROLE_SUPPORT requis — ROLE_ADMIN pour modifier",
+      "item": [
+        {
+          "name": "Liste des alertes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/fraud-alerts", "host": ["{{base_url}}"], "path": ["api", "fraud-alerts"] }
+          }
+        },
+        {
+          "name": "Détail d'une alerte",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/fraud-alerts/1", "host": ["{{base_url}}"], "path": ["api", "fraud-alerts", "1"] }
+          }
+        },
+        {
+          "name": "Mettre à jour le statut (ROLE_ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/merge-patch+json" }],
+            "url": { "raw": "{{base_url}}/api/fraud-alerts/1", "host": ["{{base_url}}"], "path": ["api", "fraud-alerts", "1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"reviewed\"\n}"
+            },
+            "description": "Statuts possibles : pending | reviewed | confirmed | dismissed"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Logs d'audit",
+      "description": "ROLE_ADMIN uniquement — lecture seule",
+      "item": [
+        {
+          "name": "Liste des logs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/audit-logs", "host": ["{{base_url}}"], "path": ["api", "audit-logs"] }
+          }
+        },
+        {
+          "name": "Détail d'un log",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/audit-logs/1", "host": ["{{base_url}}"], "path": ["api", "audit-logs", "1"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Utilisateurs",
+      "description": "ROLE_ADMIN uniquement",
+      "item": [
+        {
+          "name": "Liste des utilisateurs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/users", "host": ["{{base_url}}"], "path": ["api", "users"] }
+          }
+        },
+        {
+          "name": "Détail d'un utilisateur",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/users/1", "host": ["{{base_url}}"], "path": ["api", "users", "1"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Sécurité — tests d'accès",
+      "description": "Vérification des règles de sécurité",
+      "item": [
+        {
+          "name": "Sans token → 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/customers", "host": ["{{base_url}}"], "path": ["api", "customers"] },
+            "description": "Doit retourner 401 Unauthorized"
+          }
+        },
+        {
+          "name": "Customer accède aux audit-logs → 403",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/audit-logs", "host": ["{{base_url}}"], "path": ["api", "audit-logs"] },
+            "description": "Connecté en customer → doit retourner 403 Forbidden"
+          }
+        },
+        {
+          "name": "Support accède aux users → 403",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/users", "host": ["{{base_url}}"], "path": ["api", "users"] },
+            "description": "Connecté en support → doit retourner 403 Forbidden"
+          }
+        }
+      ]
+    }
+  ]
+}

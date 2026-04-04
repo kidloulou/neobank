@@ -1,0 +1,78 @@
+security:
+    # ──────────────────────────────────────────────────────────────────────
+    # Hachage des mots de passe
+    # ──────────────────────────────────────────────────────────────────────
+    password_hashers:
+        App\Entity\User:
+            algorithm: bcrypt
+            cost: 12
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Provider : charge les utilisateurs depuis la table `users` par username
+    # ──────────────────────────────────────────────────────────────────────
+    providers:
+        neobank_users:
+            entity:
+                class: App\Entity\User
+                property: username
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Firewalls
+    # ──────────────────────────────────────────────────────────────────────
+    firewalls:
+
+        # Outils dev (profiler, debug toolbar)
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        # ─── Login JWT ────────────────────────────────────────────────────
+        # POST /auth/login  { "username": "...", "password": "..." }
+        # Retourne { "token": "...", "user": { ... } }
+        login:
+            pattern: ^/auth/login
+            stateless: true
+            provider: neobank_users
+            json_login:
+                check_path:         /auth/login
+                username_path:      username
+                password_path:      password
+                success_handler:    lexik_jwt_authentication.handler.authentication_success
+                failure_handler:    lexik_jwt_authentication.handler.authentication_failure
+
+        # ─── API protégée par JWT ─────────────────────────────────────────
+        # Toutes les routes /api/* nécessitent un token Bearer valide
+        api:
+            pattern: ^/api
+            stateless: true
+            provider: neobank_users
+            jwt: ~
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Contrôle d'accès par rôle (évalués dans l'ordre)
+    # ──────────────────────────────────────────────────────────────────────
+    access_control:
+
+        # Endpoints publics
+        - { path: ^/auth/login,  roles: PUBLIC_ACCESS }
+        - { path: ^/api/docs,    roles: PUBLIC_ACCESS }
+        - { path: ^/api$,        roles: PUBLIC_ACCESS }
+        - { path: ^/api\.json$,  roles: PUBLIC_ACCESS }
+
+        # Réservé aux admins
+        - { path: ^/api/users,        roles: ROLE_ADMIN }
+        - { path: ^/api/audit-logs,   roles: ROLE_ADMIN }
+
+        # Support + admin uniquement
+        - { path: ^/api/fraud-alerts, roles: ROLE_SUPPORT }
+
+        # Toutes les autres routes API : utilisateur authentifié
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Hiérarchie des rôles
+    # ROLE_ADMIN hérite de ROLE_SUPPORT qui hérite de ROLE_CUSTOMER
+    # ──────────────────────────────────────────────────────────────────────
+    role_hierarchy:
+        ROLE_ADMIN:   [ROLE_SUPPORT, ROLE_CUSTOMER]
+        ROLE_SUPPORT: [ROLE_CUSTOMER]

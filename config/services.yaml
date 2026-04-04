@@ -1,0 +1,39 @@
+parameters:
+    # Seuil au-dessus duquel une alerte fraude est créée automatiquement
+    fraud_alert_threshold: 5000.00
+
+services:
+    # Configuration par défaut : injection automatique + autowiring
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # Enregistrement automatique de tous les services dans src/
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Listeners JWT (LexikJWTAuthenticationBundle)
+    # ──────────────────────────────────────────────────────────────────────
+
+    App\EventListener\JWTCreatedListener:
+        tags:
+            - name: kernel.event_listener
+              event: lexik_jwt_authentication.on_jwt_created
+              method: onJWTCreated
+
+    App\EventListener\AuthenticationSuccessListener:
+        tags:
+            - name: kernel.event_listener
+              event: lexik_jwt_authentication.on_authentication_success
+              method: onAuthenticationSuccess
+
+    # ──────────────────────────────────────────────────────────────────────
+    # AuditListener (Doctrine postPersist)
+    # L'attribut #[AsDoctrineListener] gère l'enregistrement automatiquement.
+    # ──────────────────────────────────────────────────────────────────────
+    App\EventListener\AuditListener: ~

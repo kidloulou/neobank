@@ -1,0 +1,34 @@
+api_platform:
+    title: 'NeoBank API'
+    description: 'API REST pour le système bancaire NeoBank — Symfony 7 + API Platform 4'
+    version: '1.0.0'
+
+    # Formats de réponse supportés
+    formats:
+        jsonld:
+            mime_types: ['application/ld+json']
+        json:
+            mime_types: ['application/json']
+
+    # Formats de documentation
+    docs_formats:
+        jsonld:
+            mime_types: ['application/ld+json']
+        jsonopenapi:
+            mime_types: ['application/vnd.openapi+json']
+        html:
+            mime_types: ['text/html']
+
+    defaults:
+        # Toutes les routes API sont sans état (JWT)
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Accept-Language']
+        pagination_items_per_page: 20
+        pagination_maximum_items_per_page: 100
+        pagination_client_items_per_page: true
+        extra_properties:
+            standard_put: true
+            rfc_7807_compliant_errors: true
+
+    use_symfony_listeners: true
